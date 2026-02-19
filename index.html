@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PVC Live</title>
+  <meta name="description" content="PVC Live — Solo cover artist. From Irish folk to Flemish schlager, from pop to rock.">
+  <style>
+    /* ── Reset & Variables ── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:      #0c0c0c;
+      --surface: #161616;
+      --border:  #262626;
+      --accent:  #c8922a;
+      --text:    #f0ece4;
+      --muted:   #777;
+      --warm:    #c8b494;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Navigation ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 1.5rem 2.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to bottom, rgba(12,12,12,0.9) 0%, transparent 100%);
+      backdrop-filter: blur(0px);
+      transition: background 0.3s, backdrop-filter 0.3s;
+    }
+
+    nav.scrolled {
+      background: rgba(12,12,12,0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    /* ── Hero ── */
+    .hero {
+      height: 100vh;
+      min-height: 600px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background-image: url('Images/20240907_082431000_iOS.jpg');
+      background-size: cover;
+      background-position: center 30%;
+      filter: brightness(0.35);
+      transform: scale(1.03);
+      transition: transform 8s ease;
+    }
+
+    .hero-bg.loaded { transform: scale(1); }
+
+    .hero-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        transparent 40%,
+        rgba(12,12,12,0.6) 80%,
+        var(--bg) 100%
+      );
+    }
+
+    .hero-content {
+      position: relative;
+      padding: 2rem;
+      max-width: 700px;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.75rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-content h1 {
+      font-size: clamp(4rem, 12vw, 9rem);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 0.95;
+      margin-bottom: 1.75rem;
+    }
+
+    .hero-content p {
+      font-size: clamp(0.95rem, 2vw, 1.15rem);
+      color: var(--warm);
+      font-style: italic;
+      letter-spacing: 0.03em;
+      line-height: 1.7;
+    }
+
+    .hero-cta {
+      margin-top: 2.5rem;
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      padding: 0.75rem 1.75rem;
+      background: var(--accent);
+      color: #000;
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border-radius: 4px;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+
+    .btn-ghost {
+      padding: 0.75rem 1.75rem;
+      background: transparent;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .btn-ghost:hover { border-color: var(--text); transform: translateY(-1px); }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--muted);
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 36px;
+      background: linear-gradient(to bottom, var(--muted), transparent);
+      animation: scrollAnim 1.8s ease-in-out infinite;
+    }
+
+    @keyframes scrollAnim {
+      0%, 100% { opacity: 0.3; transform: scaleY(0.8); }
+      50%       { opacity: 1;   transform: scaleY(1.2); }
+    }
+
+    /* ── Section Helpers ── */
+    .section {
+      padding: 7rem 2.5rem;
+    }
+
+    .section-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .label {
+      font-size: 0.7rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      display: block;
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+    }
+
+    /* ── Photos ── */
+    #photos { border-top: 1px solid var(--border); }
+
+    .photo-intro {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 3rem;
+      gap: 2rem;
+    }
+
+    .photo-intro p {
+      color: var(--muted);
+      max-width: 360px;
+      font-size: 0.95rem;
+      line-height: 1.75;
+    }
+
+    .photos-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1.2fr;
+      grid-template-rows: auto;
+      gap: 0.75rem;
+    }
+
+    .photo-item {
+      overflow: hidden;
+      border-radius: 3px;
+      background: var(--surface);
+    }
+
+    .photo-item:nth-child(2) {
+      grid-row: span 1;
+      margin-top: 2.5rem;
+    }
+
+    .photo-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.5s ease, filter 0.3s ease;
+      filter: brightness(0.9);
+    }
+
+    .photo-item:hover img {
+      transform: scale(1.04);
+      filter: brightness(1);
+    }
+
+    /* ── Social Links ── */
+    #links { background: var(--surface); border-top: 1px solid var(--border); }
+
+    .social-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 3rem;
+    }
+
+    .social-card {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1.75rem 1.5rem;
+      background: var(--bg);
+      border-radius: 6px;
+      text-decoration: none;
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: border-color 0.25s, transform 0.25s;
+    }
+
+    .social-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+    }
+
+    .social-icon {
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: background 0.25s;
+    }
+
+    .social-card:hover .social-icon { background: rgba(200,146,42,0.12); }
+
+    .social-icon svg {
+      width: 20px;
+      height: 20px;
+      fill: var(--text);
+    }
+
+    .social-info .platform {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 0.3rem;
+    }
+
+    .social-info .handle {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    /* ── Contact ── */
+    #contact { border-top: 1px solid var(--border); }
+
+    .contact-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 5rem;
+      align-items: start;
+      margin-top: 3rem;
+    }
+
+    .contact-info p {
+      color: var(--muted);
+      line-height: 1.85;
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .contact-email {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--accent);
+      font-size: 0.85rem;
+      text-decoration: none;
+      letter-spacing: 0.03em;
+    }
+
+    .contact-email:hover { text-decoration: underline; }
+
+    form { display: flex; flex-direction: column; gap: 1rem; }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    input::placeholder, textarea::placeholder { color: var(--muted); }
+
+    textarea { resize: vertical; min-height: 130px; }
+
+    .submit-btn {
+      padding: 0.85rem 2rem;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 5px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      align-self: flex-start;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .submit-btn:hover:not(:disabled) { opacity: 0.85; transform: translateY(-1px); }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .form-feedback {
+      display: none;
+      padding: 1rem 1.25rem;
+      border-radius: 5px;
+      font-size: 0.875rem;
+    }
+
+    .form-feedback.success {
+      background: rgba(80,160,80,0.1);
+      border: 1px solid rgba(80,160,80,0.25);
+      color: #7acc7a;
+    }
+
+    .form-feedback.error {
+      background: rgba(180,60,60,0.1);
+      border: 1px solid rgba(180,60,60,0.25);
+      color: #e07070;
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 2.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+    }
+
+    .footer-logo {
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .social-grid { grid-template-columns: 1fr; }
+      .photos-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .photo-item:nth-child(2) { margin-top: 0; }
+      .photo-item:nth-child(3) { grid-column: span 2; }
+      .contact-layout { grid-template-columns: 1fr; gap: 2.5rem; }
+      .form-row { grid-template-columns: 1fr; }
+      .photo-intro { flex-direction: column; align-items: flex-start; }
+    }
+
+    @media (max-width: 600px) {
+      nav { padding: 1.25rem 1.5rem; }
+      .nav-links { display: none; }
+      .section { padding: 5rem 1.5rem; }
+      .photos-grid { grid-template-columns: 1fr; }
+      .photo-item:nth-child(3) { grid-column: span 1; }
+      footer { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav id="nav">
+    <a href="#hero" class="nav-logo">PVC Live</a>
+    <ul class="nav-links">
+      <li><a href="#photos">Photos</a></li>
+      <li><a href="#links">Follow</a></li>
+      <li><a href="#contact">Book</a></li>
+    </ul>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" id="hero">
+    <div class="hero-bg" id="hero-bg"></div>
+    <div class="hero-gradient"></div>
+    <div class="hero-content">
+      <span class="hero-eyebrow">Solo Live Music</span>
+      <h1>PVC<br>Live</h1>
+      <p>From Irish folk to Flemish schlager,<br>from pop to rock — live music for every mood and stage.</p>
+      <div class="hero-cta">
+        <a href="#contact" class="btn-primary">Book a Show</a>
+        <a href="#links" class="btn-ghost">Follow Along</a>
+      </div>
+    </div>
+    <div class="scroll-hint">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- Photos -->
+  <section class="section" id="photos">
+    <div class="section-inner">
+      <div class="photo-intro">
+        <div>
+          <span class="label">Live</span>
+          <h2 class="section-title">On Stage</h2>
+        </div>
+        <p>Every performance is a new story — from intimate private events to lively festival stages.</p>
+      </div>
+      <div class="photos-grid">
+        <div class="photo-item">
+          <img src="Images/thumbnail_IMG_2426.jpg" alt="PVC Live performing at a venue" loading="lazy">
+        </div>
+        <div class="photo-item">
+          <img src="Images/20240906_211028375_iOS.jpg" alt="PVC Live performing on stage" loading="lazy">
+        </div>
+        <div class="photo-item">
+          <img src="Images/20240907_082431000_iOS.jpg" alt="PVC Live performing outdoors" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Social Links -->
+  <section class="section" id="links">
+    <div class="section-inner">
+      <span class="label">Find me online</span>
+      <h2 class="section-title">Follow Along</h2>
+      <div class="social-grid">
+
+        <a href="https://www.instagram.com/pvc.live/" target="_blank" rel="noopener noreferrer" class="social-card">
+          <div class="social-icon">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
+            </svg>
+          </div>
+          <div class="social-info">
+            <span class="platform">Instagram</span>
+            <span class="handle">@pvc.live</span>
+          </div>
+        </a>
+
+        <a href="https://www.tiktok.com/@pvc.live" target="_blank" rel="noopener noreferrer" class="social-card">
+          <div class="social-icon">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V9.19a8.2 8.2 0 004.79 1.52V7.27a4.85 4.85 0 01-1.02-.58z"/>
+            </svg>
+          </div>
+          <div class="social-info">
+            <span class="platform">TikTok</span>
+            <span class="handle">@pvc.live</span>
+          </div>
+        </a>
+
+        <a href="https://www.youtube.com/@PVC_LIVE_MUSIC" target="_blank" rel="noopener noreferrer" class="social-card">
+          <div class="social-icon">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M23.495 6.205a3.007 3.007 0 00-2.088-2.088c-1.87-.501-9.396-.501-9.396-.501s-7.507-.01-9.396.501A3.007 3.007 0 00.527 6.205a31.247 31.247 0 00-.522 5.805 31.247 31.247 0 00.522 5.783 3.007 3.007 0 002.088 2.088c1.868.502 9.396.502 9.396.502s7.506 0 9.396-.502a3.007 3.007 0 002.088-2.088 31.247 31.247 0 00.5-5.783 31.247 31.247 0 00-.5-5.805zM9.609 15.601V8.408l6.264 3.602z"/>
+            </svg>
+          </div>
+          <div class="social-info">
+            <span class="platform">YouTube</span>
+            <span class="handle">PVC Live Music</span>
+          </div>
+        </a>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section class="section" id="contact">
+    <div class="section-inner">
+      <span class="label">Get in touch</span>
+      <h2 class="section-title">Book a Show</h2>
+      <div class="contact-layout">
+        <div class="contact-info">
+          <p>
+            Interested in booking PVC Live for your event, venue, or private occasion?
+            Fill in the form and I'll get back to you as soon as possible.
+          </p>
+          <p>Or reach out directly:</p>
+          <a href="mailto:pvc.live.music@gmail.com" class="contact-email">
+            pvc.live.music@gmail.com
+          </a>
+        </div>
+
+        <!--
+          CONTACT FORM SETUP:
+          1. Go to https://formspree.io and sign up (free)
+          2. Create a new form and set the destination to pvc.live.music@gmail.com
+          3. Copy your form ID (looks like "xyzabcde")
+          4. Replace YOUR_FORM_ID below with your actual form ID
+        -->
+        <form id="contact-form" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+          <div class="form-row">
+            <input type="text"  name="name"    placeholder="Your name"  required>
+            <input type="email" name="email"   placeholder="Your email" required>
+          </div>
+          <input type="text"    name="subject" placeholder="Event type / Subject">
+          <textarea             name="message" placeholder="Tell me about your event, date, venue..." required></textarea>
+          <input type="hidden"  name="_subject" value="New booking enquiry from PVC Live website">
+          <button type="submit" class="submit-btn" id="submit-btn">Send Message</button>
+          <div class="form-feedback" id="form-feedback"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <a href="#hero" class="footer-logo">PVC Live</a>
+    <span>&copy; 2025 PVC Live &mdash; All rights reserved</span>
+    <div style="display:flex;gap:1.25rem;">
+      <a href="https://www.instagram.com/pvc.live/"         target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none;font-size:0.78rem;letter-spacing:0.08em;transition:color 0.2s" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--muted)'">Instagram</a>
+      <a href="https://www.tiktok.com/@pvc.live"            target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none;font-size:0.78rem;letter-spacing:0.08em;transition:color 0.2s" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--muted)'">TikTok</a>
+      <a href="https://www.youtube.com/@PVC_LIVE_MUSIC"     target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none;font-size:0.78rem;letter-spacing:0.08em;transition:color 0.2s" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--muted)'">YouTube</a>
+    </div>
+  </footer>
+
+  <script>
+    // Sticky nav styling on scroll
+    const nav = document.getElementById('nav');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 60);
+    }, { passive: true });
+
+    // Subtle hero parallax
+    const heroBg = document.getElementById('hero-bg');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY < window.innerHeight) {
+        heroBg.style.transform = `scale(1) translateY(${window.scrollY * 0.25}px)`;
+      }
+    }, { passive: true });
+
+    // Trigger hero zoom-in on load
+    window.addEventListener('load', () => {
+      heroBg.classList.add('loaded');
+    });
+
+    // Contact form with Formspree
+    const form     = document.getElementById('contact-form');
+    const btn      = document.getElementById('submit-btn');
+    const feedback = document.getElementById('form-feedback');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      btn.textContent = 'Sending…';
+      btn.disabled = true;
+      feedback.style.display = 'none';
+      feedback.className = 'form-feedback';
+
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { 'Accept': 'application/json' }
+        });
+
+        if (res.ok) {
+          form.reset();
+          feedback.textContent = 'Message sent! I\'ll get back to you soon.';
+          feedback.classList.add('success');
+          feedback.style.display = 'block';
+          btn.style.display = 'none';
+        } else {
+          const data = await res.json();
+          const msg = data?.errors?.map(e => e.message).join(', ') || 'Something went wrong. Please try again.';
+          feedback.textContent = msg;
+          feedback.classList.add('error');
+          feedback.style.display = 'block';
+          btn.textContent = 'Send Message';
+          btn.disabled = false;
+        }
+      } catch {
+        feedback.textContent = 'Network error. Please try again or email directly.';
+        feedback.classList.add('error');
+        feedback.style.display = 'block';
+        btn.textContent = 'Send Message';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
